@@ -146,77 +146,41 @@ cd backend
 - TEAM POWER = 팀 평균 전투력, 함께 평균 등급·평균 티어 표시
 - Balance Grade (두 팀 전투력 합계 차이): ≤4 PERFECT, ≤10 VERY_GOOD, ≤20 GOOD, ≤35 WARNING, 그 이상 UNBALANCED (한 명의 등급 한 단계 차이 = 16점)
 
-## 5. Railway 환경 변수
+## 5. 배포 (무료 구성)
 
-Railway 프로젝트에 **PostgreSQL**, **backend**, **frontend** 세 서비스를 만듭니다.
+| 구성 | 위치 | 주소 |
+| --- | --- | --- |
+| frontend | Vercel (프로젝트 `lolrank-pixel`, `frontend/vercel.json` 이 SPA 경로를 index.html 로 돌림) | https://lolrank-pixel.vercel.app |
+| backend | Render 무료 웹 서비스 `lolrank-backend` (싱가포르, `backend/Dockerfile`) | https://lolrank-backend.onrender.com (`/actuator/health`) |
+| Postgres | Neon 무료 (프로젝트 `lolrank`, 싱가포르) | — |
 
-### backend 서비스
+Render 무료 인스턴스는 15분 동안 요청이 없으면 잠들고, 다음 요청 때 깨어나는 데 30초~1분 걸립니다.
 
-| 변수 | 값 |
-| --- | --- |
-| `PGHOST` | `${{Postgres.PGHOST}}` |
-| `PGPORT` | `${{Postgres.PGPORT}}` |
-| `PGDATABASE` | `${{Postgres.PGDATABASE}}` |
-| `PGUSER` | `${{Postgres.PGUSER}}` |
-| `PGPASSWORD` | `${{Postgres.PGPASSWORD}}` |
-| `APP_CORS_ALLOWED_ORIGINS` | 프론트 공개 URL, 예 `https://lol-rank-frontend.up.railway.app` |
-
-`PORT` 는 Railway 가 자동 주입합니다. (Public Networking 에서 도메인을 생성하세요.)
-
-### frontend 서비스
+### backend 환경 변수 (Render)
 
 | 변수 | 값 |
 | --- | --- |
-| `VITE_API_BASE_URL` | 백엔드 공개 URL, 예 `https://lol-rank-backend.up.railway.app` (끝에 `/` 없이) |
-| `VITE_KAKAOPAY_URL` | (선택) 카카오페이 송금 코드 링크. 로비 후원 모달(QR 이미지 `frontend/public/assets/support/kakaopay_qr.png`) 아래에 "앱에서 바로 열기" 버튼을 추가함 |
+| `SPRING_DATASOURCE_URL` | `jdbc:postgresql://<neon-host>/neondb?sslmode=require` |
+| `PGUSER` / `PGPASSWORD` | Neon 접속 정보 |
+| `APP_CORS_ALLOWED_ORIGINS` | `https://lolrank-pixel.vercel.app` |
+| `APP_DEFAULT_ROOM_NAME`, `DEEPSEEK_API_KEY` | 위 환경 변수 표 참고 |
 
-`VITE_*` 는 빌드 시점에 번들에 들어가므로 값을 바꾸면 **재배포**가 필요합니다.
+Render 서비스는 `main` 브랜치에 연결되어 있어 **push 하면 backend 가 자동으로 재배포**됩니다.
+
+### frontend 환경 변수 (Vercel)
+
+| 변수 | 값 |
+| --- | --- |
+| `VITE_API_BASE_URL` | `https://lolrank-backend.onrender.com` (끝에 `/` 없이) |
+| `VITE_KAKAOPAY_URL` | (선택) 카카오페이 송금 코드 링크. 로비 후원 모달 아래에 "앱에서 바로 열기" 버튼을 추가함 |
+
+`VITE_*` 는 빌드 시점에 번들에 들어가므로 값을 바꾸면 재배포가 필요합니다. 프론트 재배포는 `frontend` 폴더에서:
+
+```bash
+vercel deploy --prod
+```
 
 비밀번호나 DB URL 은 절대 리포지토리에 커밋하지 마세요. `.env` 는 `.gitignore` 에 포함되어 있습니다.
-
-## 6. Railway 배포 방법
-
-현재 배포 (2026-09-15 기준, 프로젝트 `lolrank`):
-
-| 서비스 | URL |
-| --- | --- |
-| frontend | https://frontend-production-5880f.up.railway.app |
-| backend | https://backend-production-878d.up.railway.app (`/actuator/health`) |
-| Postgres | Railway 내부 네트워크 (`postgres.railway.internal`) |
-
-### CLI 로 처음부터 만들기
-
-```bash
-railway login
-railway init --name lolrank                 # 프로젝트 생성 + 현재 폴더 링크
-railway add -d postgres                     # Postgres 서비스
-railway add -s backend
-railway add -s frontend
-
-railway variable set -s backend --skip-deploys   'PGHOST=${{Postgres.PGHOST}}' 'PGPORT=${{Postgres.PGPORT}}'   'PGDATABASE=${{Postgres.PGDATABASE}}' 'PGUSER=${{Postgres.PGUSER}}' 'PGPASSWORD=${{Postgres.PGPASSWORD}}'
-railway domain -s backend                   # 백엔드 공개 도메인 생성
-railway domain -s frontend                  # 프론트 공개 도메인 생성
-railway variable set -s backend  --skip-deploys 'APP_CORS_ALLOWED_ORIGINS=https://<frontend-domain>'
-railway variable set -s frontend --skip-deploys 'VITE_API_BASE_URL=https://<backend-domain>'
-```
-
-### 배포 (GitHub 자동 배포)
-
-두 서비스는 GitHub 리포 `cen04088/lolrank` 의 `main` 브랜치에 연결되어 있습니다 (Root Directory `frontend` / `backend`, 각 폴더의 Dockerfile 로 빌드).
-**`main` 에 push 하면 frontend·backend 가 자동으로 재배포**됩니다. `VITE_*` 값을 바꾸면 프론트는 재배포가 필요합니다.
-
-```bash
-railway deployment list -s frontend --json   # 배포 상태 확인
-railway logs --build -s frontend <deploymentId>   # 빌드 로그
-```
-
-푸시 없이 로컬 코드를 바로 올리고 싶을 때는 **리포 루트에서** 실행하세요. 하위 폴더 안에서 올리면 Root Directory 를 찾지 못해 `railpack prepare exited with an error` 로 실패합니다.
-
-```bash
-railway up -p <projectId> -e production -s frontend -d
-```
-
-헬스체크가 필요하면 backend 는 `/actuator/health` 를 사용하세요.
 
 ## 테스트
 
