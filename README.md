@@ -174,11 +174,7 @@ Render 서비스는 `main` 브랜치에 연결되어 있어 **push 하면 backen
 | `VITE_API_BASE_URL` | `https://lolrank-backend.onrender.com` (끝에 `/` 없이) |
 | `VITE_KAKAOPAY_URL` | (선택) 카카오페이 송금 코드 링크. 로비 후원 모달 아래에 "앱에서 바로 열기" 버튼을 추가함 |
 
-`VITE_*` 는 빌드 시점에 번들에 들어가므로 값을 바꾸면 재배포가 필요합니다. 프론트 재배포는 `frontend` 폴더에서:
-
-```bash
-vercel deploy --prod
-```
+`VITE_*` 는 빌드 시점에 번들에 들어가므로 값을 바꾸면 재배포가 필요합니다. Vercel 프로젝트가 GitHub `main` 에 연결되어 있어(Root Directory `frontend`) **push 하면 프론트도 자동으로 재배포**됩니다.
 
 비밀번호나 DB URL 은 절대 리포지토리에 커밋하지 마세요. `.env` 는 `.gitignore` 에 포함되어 있습니다.
 
